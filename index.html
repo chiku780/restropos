@@ -254,6 +254,9 @@ td { color: var(--muted); }
 .gcard b { font-size: 17px; }
 .gcard small { color: var(--muted); font-size: 13px; }
 .gcard .go { color: var(--flame); font-weight: 700; font-size: 14px; margin-top: 6px; }
+.gcard.soon { opacity: .6; pointer-events: none; }
+.gcard.soon .go { color: var(--muted); }
+.get-note { color: var(--muted); font-size: 13px; margin: 14px 0 0; }
 .faq { display: grid; gap: 8px; max-width: 840px; }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 summary { cursor: pointer; padding: 16px 18px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
@@ -437,10 +440,14 @@ footer .made b { color: var(--ink); }
       <p class="lead">Sign in with the demo accounts to look around, then add your menu, tables and staff.</p>
     </div>
     <div class="get">
-      <a class="gcard" href="RELEASES_URL"><b>Android</b><small>Phones and tablets, Android 7.0+</small><span class="go">Download →</span></a>
-      <a class="gcard" href="RELEASES_URL"><b>Windows · macOS · Linux</b><small>For the billing counter</small><span class="go">Download →</span></a>
+      <a class="gcard" data-asset=".apk" href="RELEASES_URL"><b>Android</b><small>Phones and tablets, Android 7.0+ · .apk</small><span class="go">Download →</span></a>
+      <a class="gcard" data-asset=".msi" href="RELEASES_URL"><b>Windows</b><small>Windows 10 and 11, 64-bit · .msi</small><span class="go">Download →</span></a>
+      <a class="gcard" data-asset=".dmg" href="RELEASES_URL"><b>macOS</b><small>Apple Silicon (M1–M4) · .dmg</small><span class="go">Download →</span></a>
+      <a class="gcard" data-asset=".deb" href="RELEASES_URL"><b>Linux</b><small>Ubuntu and Debian, 64-bit · .deb</small><span class="go">Download →</span></a>
       <a class="gcard" href="WEB_PANEL_URL"><b>Web panel</b><small>Open in any browser</small><span class="go">Open →</span></a>
       <a class="gcard" href="RELEASES_URL"><b>iPhone &amp; iPad</b><small>iOS build available on request</small><span class="go">See releases →</span></a>
+    </div>
+    <p class="get-note">First launch on macOS: right-click RestroPOS › Open. On Windows, if SmartScreen appears: More info › Run anyway. On Android, allow installing from your browser when asked.</p>
     </div>
   </div>
 </section>
@@ -485,6 +492,16 @@ document.querySelectorAll("a[href]").forEach(a => {
   if (!LINKS[k]) { (a.closest(".gcard") || a).hidden = true; return; } // not set yet: hide rather than link nowhere
   a.href = LINKS[k]; a.target = "_blank"; a.rel = "noopener";
 });
+
+/* Each platform card links straight to its file in the latest release; a platform with no file yet shows "Coming soon". */
+fetch("https://api.github.com/repos/chiku780/restropos/releases/latest")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(rel => document.querySelectorAll(".gcard[data-asset]").forEach(card => {
+    const file = (rel.assets || []).find(f => f.name.toLowerCase().endsWith(card.dataset.asset));
+    if (file) { card.href = file.browser_download_url; card.removeAttribute("target"); card.querySelector(".go").textContent = "Download " + rel.tag_name.replace(/^v/, "") + " →"; }
+    else { card.classList.add("soon"); card.querySelector(".go").textContent = "Coming soon"; }
+  }))
+  .catch(() => {}); // offline or rate-limited: cards keep linking to the releases page
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
